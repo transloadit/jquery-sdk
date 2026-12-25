@@ -753,11 +753,11 @@ const tus = require('tus-js-client')
       }
 
       if (err.reason) {
-        lines = [...lines, { text: `${err.reason}` }]
+        lines = lines.concat({ text: `${err.reason}` })
       }
 
       if (err.stderr) {
-        lines = [...lines, { text: `${`${err.stderr}`.slice(0, 100)} ...` }]
+        lines = lines.concat({ text: `${`${err.stderr}`.slice(0, 100)} ...` })
       }
 
       errorLines.set(err, lines)

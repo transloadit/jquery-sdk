@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import jQuery from 'jquery'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Assembly from '../../js/lib/Assembly'
@@ -148,5 +149,25 @@ describe('Error text in the upload window', () => {
 
     uploader._modal.renderError({})
     expect($error().html()).toBe(`Unknown. ${LINK} Please reload your browser page and try again.`)
+  })
+
+  it('does not take lines from a server response', () => {
+    const lines = [{ html: NAME }]
+    uploader._errorOut({ error: 'SOME_ERROR', message: 'Failed', lines, _lines: { items: lines } })
+
+    expect($error().find('b')).toHaveLength(0)
+    expect($error().text()).toBe('Failed')
+  })
+
+  it('works in browsers without Symbol and flatMap', () => {
+    const source = readFileSync('js/lib/errorLines.js', 'utf8')
+    const module = {}
+    new Function('module', 'Symbol', source)(module, undefined)
+    const flatMap = vi.spyOn(Array.prototype, 'flatMap')
+
+    const errorLines = module.exports
+    const err = errorLines.set({}, [{ text: 'a' }, { html: 'b' }])
+    expect(errorLines.toNodes(jQuery, errorLines.get(err))).toHaveLength(3)
+    expect(flatMap).not.toHaveBeenCalled()
   })
 })
