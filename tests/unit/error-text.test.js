@@ -170,4 +170,56 @@ describe('Error text in the upload window', () => {
     expect(errorLines.toNodes(jQuery, errorLines.get(err))).toHaveLength(3)
     expect(flatMap).not.toHaveBeenCalled()
   })
+
+  it.each([
+    [
+      'a DOMException',
+      () => Object.assign(new DOMException('Not', 'NotAllowedError'), { reason: 'allowed' }),
+    ],
+    ['a frozen object', () => Object.freeze({ message: 'Not', reason: 'allowed' })],
+    ['a text', () => 'Not\nallowed'],
+  ])('handles %s', (_name, createError) => {
+    vi.spyOn(uploader, '_abortUpload')
+    uploader._assembly = { getId: () => '1', getInstance: () => 'api2.test' }
+    uploader._errorOut(createError())
+
+    expect($error().text()).toMatch(/^Not\n?allowed$/)
+    expect(onError.mock.calls[0][0].message).toBe('Not\nallowed')
+    expect(uploader._abortUpload).toHaveBeenCalled()
+  })
+
+  it('keeps the fields of an error that it has to copy', () => {
+    uploader._errorOut(Object.freeze({ error: 'SOME_ERROR', message: 'Failed', reason: 'Too big' }))
+    uploader._errorOut(Object.freeze(new DOMException('Not allowed', 'NotAllowedError')))
+
+    expect(onError.mock.calls[0][0]).toMatchObject({
+      error: 'SOME_ERROR',
+      message: 'Failed\nToo big',
+      reason: 'Too big',
+    })
+    expect(onError.mock.calls[1][0]).toMatchObject({ name: 'NotAllowedError' })
+  })
+
+  it('calls onError and stops the upload when the window cannot show the error', () => {
+    vi.spyOn(uploader, '_abortUpload')
+    vi.spyOn(uploader._modal, 'renderError').mockImplementation(() => {
+      throw new Error('No window')
+    })
+    uploader._errorOut({ error: 'SOME_ERROR', message: 'Failed' })
+
+    expect(onError).toHaveBeenCalledTimes(1)
+    expect(uploader._abortUpload).toHaveBeenCalled()
+  })
+
+  it('stops the upload when onError throws', () => {
+    vi.spyOn(uploader, '_abortUpload')
+    onError.mockImplementation(() => {
+      throw new Error('From the page')
+    })
+
+    expect(() => uploader._errorOut({ error: 'SOME_ERROR', message: 'Failed' })).toThrow(
+      'From the page',
+    )
+    expect(uploader._abortUpload).toHaveBeenCalled()
+  })
 })

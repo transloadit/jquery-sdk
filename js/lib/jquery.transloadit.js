@@ -742,6 +742,10 @@ const tus = require('tus-js-client')
     }
 
     _errorOut(err) {
+      if (typeof err !== 'object') {
+        err = { message: `${err}` }
+      }
+
       let lines
       if (err.message) {
         lines = errorLines.get(err)
@@ -760,12 +764,20 @@ const tus = require('tus-js-client')
         lines = lines.concat({ text: `${`${err.stderr}`.slice(0, 100)} ...` })
       }
 
-      errorLines.set(err, lines)
+      err = errorLines.set(err, lines)
 
       this._ended = true
-      this._renderError(err)
-      this._options.onError(err)
-      this._abortUpload()
+      try {
+        this._renderError(err)
+      } catch (renderErr) {
+        console.error('Could not show the error:', renderErr)
+      }
+
+      try {
+        this._options.onError(err)
+      } finally {
+        this._abortUpload()
+      }
     }
 
     _abortUpload() {

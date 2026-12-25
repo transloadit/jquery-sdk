@@ -8,6 +8,30 @@ class Lines {
   }
 }
 
+function define(err, key, value, enumerable) {
+  const exists = Object.prototype.hasOwnProperty.call(err, key)
+  Object.defineProperty(
+    err,
+    key,
+    exists ? { value } : { value, enumerable, configurable: true, writable: true },
+  )
+}
+
+// A plain object with the same fields, for an error that cannot be changed.
+function copy(err) {
+  const result = {}
+  for (const key in err) {
+    result[key] = err[key]
+  }
+  // These are not enumerable in all errors.
+  ;['name', 'message', 'stack'].forEach((key) => {
+    if (err[key] !== undefined) {
+      result[key] = err[key]
+    }
+  })
+  return result
+}
+
 const errorLines = {
   has(err) {
     return err._lines instanceof Lines
@@ -18,12 +42,23 @@ const errorLines = {
   },
 
   // Also sets `err.message` to the lines as plain text, for the `onError` callback.
+  // Returns the error, or a copy if the error is read-only.
   set(err, items) {
-    Object.defineProperty(err, '_lines', { value: new Lines(items), configurable: true })
-    err.message = items
+    const message = items
       .map(({ html, text }) => (html === undefined ? text : errorLines.toText(html)))
       .join('\n')
-    return err
+
+    const write = (target) => {
+      define(target, 'message', message, true)
+      define(target, '_lines', new Lines(items), false)
+      return target
+    }
+
+    try {
+      return write(err)
+    } catch (_e) {
+      return write(copy(err))
+    }
   },
 
   toText(html) {
