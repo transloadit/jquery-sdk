@@ -108,7 +108,7 @@ class Modal {
       const html = `${this._i18n.translate('errors.unknown')} ${this._i18n.translate(
         'errors.tryAgain',
       )}`
-      errorLines.set(err, [{ html }])
+      err = errorLines.set(err, [{ html }])
     }
 
     const lines = errorLines.get(err)
@@ -141,7 +141,6 @@ class Modal {
       .append(errorLines.toNodes(this.$, detailsLines))
       .append(document.createElement('br'), document.createTextNode('error: '))
       .append(errorLines.toNodes(this.$, lines))
-      .append(document.createTextNode(` ${err.reason || ''}`))
 
     this._$modal.$errorDetailsToggle
       .show()

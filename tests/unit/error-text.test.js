@@ -86,7 +86,7 @@ describe('Error text in the upload window', () => {
 
     expect($details().find('b')).toHaveLength(0)
     expect($details().text()).toContain(`endpoint: https://api2.test/${NAME}`)
-    expect($details().text()).toContain(`error: ${NAME}${NAME} ${NAME}`)
+    expect($details().text()).toMatch(new RegExp(`error: ${NAME}${NAME}$`))
     expect($details().html()).toMatch(/information:<br><br>endpoint: .*<br>instance: /)
   })
 
@@ -252,5 +252,43 @@ describe('Error text in the upload window', () => {
     uploader._errorOut(assembly._connectionError(false))
 
     expect($error().html()).toBe(image)
+  })
+
+  it('still reports an error when a translation cannot be parsed', () => {
+    vi.stubGlobal(
+      'DOMParser',
+      class {
+        parseFromString() {
+          throw new Error('Not supported')
+        }
+      },
+    )
+    createUploader({ modal: false, translations: { 'errors.SOME_ERROR': 'Failed' } })
+    const abort = vi.spyOn(uploader, '_abortUpload')
+    uploader._errorOut({ error: 'SOME_ERROR' })
+    vi.unstubAllGlobals()
+
+    expect(onError.mock.calls[0][0].message).toBe('Failed')
+    expect(abort).toHaveBeenCalled()
+  })
+
+  it('leaves scripts and styles out of the plain text', () => {
+    const translations = { 'errors.SOME_ERROR': 'Failed<style>a {}</style><script>1</script>.' }
+    createUploader({ translations })
+    uploader._errorOut({ error: 'SOME_ERROR' })
+
+    expect(onError.mock.calls[0][0].message).toBe('Failed.')
+  })
+
+  it('shows the general message for a read-only error without a message', () => {
+    uploader._modal.renderError(Object.freeze({}))
+
+    expect($error().text()).not.toContain('undefined')
+  })
+
+  it('does not expose its own data to onError', () => {
+    uploader._errorOut({ error: 'SOME_ERROR', message: 'Failed', _lines: [] })
+
+    expect(Object.keys(onError.mock.calls[0][0])).not.toContain('_lines')
   })
 })

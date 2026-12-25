@@ -16,7 +16,7 @@ function define(err, key, value, enumerable) {
   Object.defineProperty(
     err,
     key,
-    exists ? { value } : { value, enumerable, configurable: true, writable: true },
+    exists ? { value, enumerable } : { value, enumerable, configurable: true, writable: true },
   )
 }
 
@@ -81,6 +81,8 @@ const errorLines = {
           text += '\n'
         } else if (child.nodeName === 'IMG') {
           text += child.alt
+        } else if (/^(SCRIPT|STYLE)$/i.test(child.nodeName)) {
+          // Not visible.
         } else if (BLOCKS.test(child.nodeName)) {
           breakLine()
           walk(child)
@@ -91,7 +93,11 @@ const errorLines = {
       }
     }
 
-    walk(new DOMParser().parseFromString(html, 'text/html').body)
+    try {
+      walk(new DOMParser().parseFromString(html, 'text/html').body)
+    } catch (_e) {
+      return html // An error must always reach `onError`.
+    }
     return text.replace(/ +\n/g, '\n').trim()
   },
 
