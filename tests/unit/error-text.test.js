@@ -222,4 +222,15 @@ describe('Error text in the upload window', () => {
     )
     expect(uploader._abortUpload).toHaveBeenCalled()
   })
+
+  it.each([
+    ['One.<br>Two.<br/><br />Three.', 'One.\nTwo.\n\nThree.'],
+    ['<p>One.</p><p>Two <b>words</b>.</p>', 'One.\nTwo words.'],
+    ['One.<ul>\n  <li>Two.</li>\n  <li>Three.</li>\n</ul>Four.', 'One.\nTwo.\nThree.\nFour.'],
+  ])('gives onError line breaks for %s', (translation, expected) => {
+    createUploader({ translations: { 'errors.SOME_ERROR': translation } })
+    uploader._errorOut({ error: 'SOME_ERROR', reason: NAME })
+
+    expect(onError.mock.calls[0][0].message).toBe(`${expected}\n${NAME}`)
+  })
 })

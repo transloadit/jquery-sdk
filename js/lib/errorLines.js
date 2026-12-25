@@ -8,6 +8,9 @@ class Lines {
   }
 }
 
+const BLOCKS =
+  /^(ADDRESS|ARTICLE|BLOCKQUOTE|DD|DIV|DL|DT|H[1-6]|HR|LI|OL|P|PRE|SECTION|TABLE|TR|UL)$/
+
 function define(err, key, value, enumerable) {
   const exists = Object.prototype.hasOwnProperty.call(err, key)
   Object.defineProperty(
@@ -62,7 +65,32 @@ const errorLines = {
   },
 
   toText(html) {
-    return new DOMParser().parseFromString(html, 'text/html').body.textContent
+    let text = ''
+    const breakLine = () => {
+      if (!/(^|\n)$/.test(text)) {
+        text += '\n'
+      }
+    }
+
+    const walk = (node) => {
+      for (let child = node.firstChild; child; child = child.nextSibling) {
+        if (child.nodeType === 3) {
+          const data = child.data.replace(/[ \t\r\n\f]+/g, ' ')
+          text += /(^|\n)$/.test(text) ? data.replace(/^ /, '') : data
+        } else if (child.nodeName === 'BR') {
+          text += '\n'
+        } else if (BLOCKS.test(child.nodeName)) {
+          breakLine()
+          walk(child)
+          breakLine()
+        } else {
+          walk(child)
+        }
+      }
+    }
+
+    walk(new DOMParser().parseFromString(html, 'text/html').body)
+    return text.replace(/ +\n/g, '\n').trim()
   },
 
   // Returns DOM nodes for the lines, separated by <br> elements.
