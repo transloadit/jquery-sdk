@@ -184,8 +184,7 @@ We have one _magic_ release:
 - `jquery.transloadit-v3-latest.js`
   This is always the latest version of the v3 branch and is **the recommended version to use**. <https://assets.transloadit.com/js/jquery.transloadit2-v3-latest.js>
 
-- You can also pin specific versions via:
-  <https://assets.transloadit.com/js/jquery.transloadit2-v3.0.0.js>. Remember that it then becomes your responsibility to keep track of security and performance upgrades in our [releases](https://github.com/transloadit/jquery-sdk/releases).
+- To pin a version, use 3.3.8 or later and host it yourself: install `@transloadit/jquery-sdk@3.3.8` from npm and serve `build/jquery.transloadit2-v3.3.8.js` from your own site. Remember that it then becomes your responsibility to keep track of security and performance upgrades in our [releases](https://github.com/transloadit/jquery-sdk/releases).
 
 ## Callbacks
 
