@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.3.8
 
 - Show error details as text: the upload window no longer treats error details, such as file names, as markup. Your own translations can still contain markup.
 - Show file names in the file preview list exactly as they are, and make it possible to remove files with `<` or `>` in their name.
