@@ -1,5 +1,6 @@
 var io = require('socket.io-client')
 require('../dep/jquery.jsonp')
+const errorLines = require('./errorLines')
 
 function Assembly(opts) {
   this._status = opts.status
@@ -277,11 +278,10 @@ Assembly.prototype._connectionError = function (retriesExhausted) {
 
   var err = {
     error: 'SERVER_CONNECTION_ERROR',
-    message: this._i18n.translate(errMsg),
     url: this._service,
   }
 
-  return err
+  return errorLines.set(err, [{ html: this._i18n.translate(errMsg) }])
 }
 
 Assembly.prototype.getInstance = function () {

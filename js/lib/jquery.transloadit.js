@@ -13,6 +13,7 @@ const DragDrop = require('./DragDrop')
 const FilePreview = require('./FilePreview')
 const InternetConnectionChecker = require('./InternetConnectionChecker')
 const I18n = require('./I18n')
+const errorLines = require('./errorLines')
 const tus = require('tus-js-client')
 
 !(($) => {
@@ -340,11 +341,10 @@ const tus = require('tus-js-client')
             let errMsg = 'errors.SERVER_CONNECTION_ERROR'
             const err = {
               error: 'SERVER_CONNECTION_ERROR',
-              message: self._i18n.translate(errMsg),
               url: url,
             }
 
-            return cb(err)
+            return cb(errorLines.set(err, [{ html: self._i18n.translate(errMsg) }]))
           }
 
           if (f.status === 200) {
@@ -538,11 +538,8 @@ const tus = require('tus-js-client')
 
       if (this._fileCount > this._options.maxNumberOfUploadedFiles) {
         const max = this._options.maxNumberOfUploadedFiles
-        const err = {
-          error: 'MAX_FILES_EXCEEDED',
-          message: this._i18n.translate('errors.MAX_FILES_EXCEEDED', max),
-        }
-        this._errorOut(err)
+        const html = this._i18n.translate('errors.MAX_FILES_EXCEEDED', max)
+        this._errorOut(errorLines.set({ error: 'MAX_FILES_EXCEEDED' }, [{ html }]))
         return false
       }
 
@@ -739,23 +736,31 @@ const tus = require('tus-js-client')
       }
 
       CSS_LOADED = true
-      $(
-        `<link rel="stylesheet" type="text/css" href="${this._options.assets}css/transloadit2-v3-latest.css" />`,
-      ).appendTo('head')
+      $('<link rel="stylesheet" type="text/css" />')
+        .attr('href', `${this._options.assets}css/transloadit2-v3-latest.css`)
+        .appendTo('head')
     }
 
     _errorOut(err) {
-      if (!err.message) {
-        err.message = this._i18n.translate(`errors.${err.error}`)
+      let lines
+      if (err.message) {
+        lines = errorLines.get(err)
+      } else {
+        const key = `errors.${err.error}`
+        const translated = this._i18n.translate(key)
+        // Without a translation we get the key back, which contains the error code we received.
+        lines = [translated === key ? { text: key } : { html: translated }]
       }
 
       if (err.reason) {
-        err.message += '<br />' + err.reason
+        lines = [...lines, { text: `${err.reason}` }]
       }
 
       if (err.stderr) {
-        err.message += '<br />' + err.stderr.substr(0, 100) + ' ...'
+        lines = [...lines, { text: `${`${err.stderr}`.slice(0, 100)} ...` }]
       }
+
+      errorLines.set(err, lines)
 
       this._ended = true
       this._renderError(err)
@@ -892,11 +897,8 @@ const tus = require('tus-js-client')
             errorType = 'INTERNET_CONNECTION_ERROR_UPLOAD_NOT_IN_PROGRESS'
           }
 
-          const err = {
-            error: errorType,
-            message: self._i18n.translate(`errors.${errorType}`),
-          }
-          self._renderError(err)
+          const html = self._i18n.translate(`errors.${errorType}`)
+          self._renderError(errorLines.set({ error: errorType }, [{ html }]))
 
           if (self._assembly) {
             self._assembly.onDisconnect()

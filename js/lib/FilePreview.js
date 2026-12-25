@@ -33,17 +33,13 @@ class FilePreview {
   addFile(file) {
     const size = this._niceSize(file.size)
 
-    const closeLink = '<a href="#" class="remove_file">Remove</a>'
-
-    // prevent xss
-    let fileName = file.name.replace(/</g, '&lt;')
-    fileName = fileName.replace(/>/g, '&gt;')
-
-    const html = `<li>${fileName} - ${size} - ${closeLink}</li>`
-    const $li = this.$(html).appendTo(this._$ul)
+    const $li = this.$('<li></li>')
+      .text(`${file.name} - ${size} - `)
+      .append('<a href="#" class="remove_file">Remove</a>')
+      .appendTo(this._$ul)
 
     $li.data('size', file.size)
-    $li.data('name', fileName)
+    $li.data('name', file.name)
     $li.data('lastModified', file.lastModified)
   }
 

@@ -1,3 +1,4 @@
+import jQuery from 'jquery'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import FilePreview from '../../js/lib/FilePreview'
 
@@ -34,10 +35,25 @@ describe('FilePreview', () => {
     expect(filePreview.onFileRemove).toBe(mockOpts.onFileRemove)
   })
 
-  it('should add a file to the preview', () => {
-    const mockFile = { name: 'test.jpg', size: 1024 }
-    filePreview.addFile(mockFile)
-    expect(mockOpts.$).toHaveBeenCalledWith(expect.stringContaining('test.jpg'))
+  it.each([
+    'test.jpg',
+    'a <b>bold</b> name.jpg',
+    'a &lt;b&gt; &amp; c.jpg',
+  ])('should show the file name %s as it is and allow to remove it', (name) => {
+    const $el = jQuery('<div></div>')
+    const onFileRemove = vi.fn()
+    const preview = new FilePreview({ $: jQuery, $el, onFileRemove })
+    const file = { name, size: 2048, lastModified: 123456789 }
+
+    preview.addFile(file)
+    expect($el.find('li').text()).toBe(`${name} - 2.0KB - Remove`)
+    expect($el.find('b')).toHaveLength(0)
+
+    $el.find('.remove_file').trigger('click')
+    expect(onFileRemove).toHaveBeenCalledWith(file)
+
+    preview.removeFile(file)
+    expect($el.find('li')).toHaveLength(0)
   })
 
   it('should remove a file from the preview', () => {

@@ -1,3 +1,4 @@
+const errorLines = require('./errorLines')
 const helpers = require('./helpers')
 require('../dep/toolbox.expose')
 
@@ -104,12 +105,14 @@ class Modal {
     this._toggleProgressTexts(false)
 
     if (!err.message) {
-      err.message = `${this._i18n.translate('errors.unknown')} ${this._i18n.translate(
+      const html = `${this._i18n.translate('errors.unknown')} ${this._i18n.translate(
         'errors.tryAgain',
       )}`
+      errorLines.set(err, [{ html }])
     }
 
-    this._$modal.$error.html(err.message).show()
+    const lines = errorLines.get(err)
+    this._$modal.$error.empty().append(errorLines.toNodes(this.$, lines)).show()
 
     const errorsRequiringDetails = ['SERVER_CONNECTION_ERROR', 'ASSEMBLY_NOT_FOUND']
     if (errorsRequiringDetails.indexOf(err.error) === -1) {
@@ -133,13 +136,23 @@ class Modal {
       }
       self.$.post('https://transloaditstatus.com/client_error', details)
 
-      const detailsArr = []
+      const detailsLines = [
+        { html: self._i18n.translate('errors.troubleshootDetails') },
+        { text: '' },
+      ]
       for (const key in details) {
-        detailsArr.push(`${key}: ${details[key]}`)
+        if (key !== 'error') {
+          detailsLines.push({ text: `${key}: ${details[key]}` })
+        }
       }
 
-      const detailsTxt = `${self._i18n.translate('errors.troubleshootDetails')}<br /><br />`
-      self._$modal.$errorDetails.hide().html(detailsTxt + detailsArr.join('<br />'))
+      self._$modal.$errorDetails
+        .hide()
+        .empty()
+        .append(errorLines.toNodes(self.$, detailsLines))
+        .append(document.createElement('br'), document.createTextNode('error: '))
+        .append(errorLines.toNodes(self.$, lines))
+        .append(document.createTextNode(` ${err.reason || ''}`))
 
       self._$modal.$errorDetailsToggle
         .show()

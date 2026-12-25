@@ -1,0 +1,148 @@
+import jQuery from 'jquery'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Assembly from '../../js/lib/Assembly'
+import Uploader from '../../js/lib/jquery.transloadit'
+
+const NAME = 'a <b>bold</b> name.jpg'
+const ESCAPED_NAME = 'a &lt;b&gt;bold&lt;/b&gt; name.jpg'
+const LINK = '<a class="help" href="/help">Get help</a>'
+
+describe('Error text in the upload window', () => {
+  let onError
+  let uploader
+
+  function createUploader(options = {}) {
+    jQuery('#transloadit, #transloadit_expose').remove()
+    onError = vi.fn()
+    uploader = new Uploader({ $: jQuery })
+    uploader.init(jQuery('<form></form>'), { params: {}, onError, ...options })
+    uploader._modal.show()
+  }
+
+  const $error = () => jQuery('#transloadit .error')
+  const $details = () => jQuery('#transloadit .error-details')
+
+  beforeEach(() => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(jQuery, 'post').mockImplementation(() => {})
+    // Older versions looked up details over the network first; answer such a lookup right away.
+    vi.spyOn(jQuery, 'getJSON').mockImplementation((_url, cb) => {
+      cb({ ip: NAME })
+      return { always: (done) => done() }
+    })
+    createUploader()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    jQuery('#transloadit, #transloadit_expose').remove()
+  })
+
+  it('looks the same for a normal error', () => {
+    uploader._errorOut({
+      error: 'FILE_FILTER_DECLINED_FILE',
+      message: 'One of your files was declined',
+      reason: "it's holiday.jpg",
+      stderr: 'x'.repeat(200),
+    })
+
+    const expected = `One of your files was declined<br>it's holiday.jpg<br>${'x'.repeat(100)} ...`
+    expect($error().html()).toBe(expected)
+    expect(onError.mock.calls[0][0].message).toBe(expected.replaceAll('<br>', '<br />'))
+  })
+
+  it.each(['message', 'reason', 'stderr'])('shows %s as text', (field) => {
+    uploader._errorOut({ error: 'SOME_ERROR', message: 'Failed', [field]: NAME })
+
+    expect($error().find('b')).toHaveLength(0)
+    expect($error().text()).toContain(NAME)
+  })
+
+  it('shows tus errors as text', () => {
+    uploader._assembly = {
+      getTusUrl: () => 'https://tus.test/files/',
+      getHttpsUrl: () => 'https://api2.test/assemblies/1',
+      getId: () => '1',
+      getInstance: () => 'api2.test',
+    }
+    const upload = uploader._addResumableUpload('file', new File(['x'], 'x.jpg'))
+    upload.options.onError(new Error(`tus: response text: ${NAME}`))
+
+    expect($error().find('b')).toHaveLength(0)
+    expect($error().text()).toBe(`tus: response text: ${NAME}`)
+  })
+
+  it('shows an unknown error code as text', () => {
+    uploader._errorOut({ error: NAME })
+
+    expect($error().find('b')).toHaveLength(0)
+    expect($error().text()).toBe(`errors.${NAME}`)
+  })
+
+  it('shows the details as text', () => {
+    uploader._errorOut({
+      error: 'ASSEMBLY_NOT_FOUND',
+      message: NAME,
+      reason: NAME,
+      url: `https://api2.test/${NAME}`,
+    })
+
+    expect($details().find('b')).toHaveLength(0)
+    expect($details().text()).toContain(`endpoint: https://api2.test/${NAME}`)
+    expect($details().text()).toContain(`error: ${NAME}${NAME} ${NAME}`)
+    expect($details().html()).toMatch(/information:<br><br>endpoint: .*<br>instance: /)
+  })
+
+  it('gives onError a message in which only the line breaks are markup', () => {
+    uploader._errorOut({ error: 'SOME_ERROR', message: NAME, reason: NAME, stderr: 'a & b' })
+
+    const err = onError.mock.calls[0][0]
+    expect(err.message).toBe(`${ESCAPED_NAME}<br />${ESCAPED_NAME}<br />a &amp; b ...`)
+    expect(err.reason).toBe(NAME)
+    expect(err.stderr).toBe('a & b')
+  })
+
+  it('keeps markup in translations, but not in what is added to them', () => {
+    createUploader({
+      translations: {
+        'errors.ASSEMBLY_NOT_FOUND': `Not found. ${LINK}`,
+        'errors.troubleshootDetails': `Mail us. ${LINK}`,
+      },
+    })
+    uploader._errorOut({ error: 'ASSEMBLY_NOT_FOUND', reason: NAME })
+
+    for (const $el of [$error(), $details()]) {
+      expect($el.find('a.help').length).toBeGreaterThan(0)
+      expect($el.find('b')).toHaveLength(0)
+      expect($el.text()).toContain(NAME)
+    }
+    expect(onError.mock.calls[0][0].message).toBe(`Not found. ${LINK}<br />${ESCAPED_NAME}`)
+  })
+
+  it('keeps markup in the translated file limit, connection and fallback errors', () => {
+    createUploader({
+      maxNumberOfUploadedFiles: 1,
+      translations: {
+        'errors.MAX_FILES_EXCEEDED': `At most %s. ${LINK}`,
+        'errors.SERVER_CONNECTION_ERROR': `Offline. ${LINK}`,
+        'errors.INTERNET_CONNECTION_ERROR_UPLOAD_NOT_IN_PROGRESS': `No network. ${LINK}`,
+        'errors.unknown': `Unknown. ${LINK}`,
+      },
+    })
+
+    uploader._fileCount = 2
+    uploader._checkFileCountExceeded()
+    expect($error().html()).toBe(`At most 1. ${LINK}`)
+
+    const assembly = new Assembly({ status: {}, i18n: uploader._i18n, $: jQuery })
+    uploader._errorOut(assembly._connectionError(false))
+    expect($error().html()).toBe(`Offline. ${LINK}`)
+
+    uploader._internetConnectionChecker._onDisconnect()
+    expect($error().html()).toBe(`No network. ${LINK}`)
+
+    uploader._modal.renderError({})
+    expect($error().html()).toBe(`Unknown. ${LINK} Please reload your browser page and try again.`)
+  })
+})
