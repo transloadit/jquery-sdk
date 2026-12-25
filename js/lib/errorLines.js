@@ -9,18 +9,17 @@ const errorLines = {
     return err[LINES] || [{ text: `${err.message}` }]
   },
 
-  // Also sets `err.message`: the lines joined with `<br />`, with everything that is not a
-  // translation escaped, so that page owners can keep inserting it into their page.
+  // Also sets `err.message` to the lines as plain text, for the `onError` callback.
   set(err, lines) {
     Object.defineProperty(err, LINES, { value: lines, configurable: true })
     err.message = lines
-      .map(({ html, text }) => (html === undefined ? errorLines.escape(text) : html))
-      .join('<br />')
+      .map(({ html, text }) => (html === undefined ? text : errorLines.toText(html)))
+      .join('\n')
     return err
   },
 
-  escape(text) {
-    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  toText(html) {
+    return new DOMParser().parseFromString(html, 'text/html').body.textContent
   },
 
   // Returns DOM nodes for the lines, separated by <br> elements.

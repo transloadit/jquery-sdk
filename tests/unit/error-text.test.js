@@ -4,7 +4,6 @@ import Assembly from '../../js/lib/Assembly'
 import Uploader from '../../js/lib/jquery.transloadit'
 
 const NAME = 'a <b>bold</b> name.jpg'
-const ESCAPED_NAME = 'a &lt;b&gt;bold&lt;/b&gt; name.jpg'
 const LINK = '<a class="help" href="/help">Get help</a>'
 
 describe('Error text in the upload window', () => {
@@ -45,7 +44,7 @@ describe('Error text in the upload window', () => {
 
     const expected = `One of your files was declined<br>it's holiday.jpg<br>${'x'.repeat(100)} ...`
     expect($error().html()).toBe(expected)
-    expect(onError.mock.calls[0][0].message).toBe(expected.replaceAll('<br>', '<br />'))
+    expect(onError.mock.calls[0][0].message).toBe(expected.replaceAll('<br>', '\n'))
   })
 
   it.each(['message', 'reason', 'stderr'])('shows %s as text', (field) => {
@@ -99,11 +98,11 @@ describe('Error text in the upload window', () => {
     expect($details().text()).not.toContain('ip: ')
   })
 
-  it('gives onError a message in which only the line breaks are markup', () => {
+  it('gives onError the message as plain text', () => {
     uploader._errorOut({ error: 'SOME_ERROR', message: NAME, reason: NAME, stderr: 'a & b' })
 
     const err = onError.mock.calls[0][0]
-    expect(err.message).toBe(`${ESCAPED_NAME}<br />${ESCAPED_NAME}<br />a &amp; b ...`)
+    expect(err.message).toBe(`${NAME}\n${NAME}\na & b ...`)
     expect(err.reason).toBe(NAME)
     expect(err.stderr).toBe('a & b')
   })
@@ -122,7 +121,7 @@ describe('Error text in the upload window', () => {
       expect($el.find('b')).toHaveLength(0)
       expect($el.text()).toContain(NAME)
     }
-    expect(onError.mock.calls[0][0].message).toBe(`Not found. ${LINK}<br />${ESCAPED_NAME}`)
+    expect(onError.mock.calls[0][0].message).toBe(`Not found. Get help\n${NAME}`)
   })
 
   it('keeps markup in the translated file limit, connection and fallback errors', () => {

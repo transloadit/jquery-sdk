@@ -282,7 +282,7 @@ Results here contain a key <code>original_id</code>, which maps them back to the
    onError(assembly)
   </td>
   <td markdown="1">
-   This is fired when upload errors occur. <code>assembly.message</code> is HTML: its parts are separated by <code>&lt;br /&gt;</code>, and everything in it that is not one of your translations is escaped. <code>assembly.reason</code> and <code>assembly.stderr</code> are plain text.
+   This is fired when upload errors occur. <code>assembly.message</code> is plain text and can have several lines. Show it as text, not as HTML.
   </td>
 </tr>
 <tr>
