@@ -26,11 +26,7 @@ describe('Error text in the upload window', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(jQuery, 'post').mockImplementation(() => {})
-    // Older versions looked up details over the network first; answer such a lookup right away.
-    vi.spyOn(jQuery, 'getJSON').mockImplementation((_url, cb) => {
-      cb({ ip: NAME })
-      return { always: (done) => done() }
-    })
+    vi.spyOn(jQuery, 'getJSON')
     createUploader()
   })
 
@@ -92,6 +88,24 @@ describe('Error text in the upload window', () => {
     expect($details().text()).toContain(`endpoint: https://api2.test/${NAME}`)
     expect($details().text()).toContain(`error: ${NAME}${NAME} ${NAME}`)
     expect($details().html()).toMatch(/information:<br><br>endpoint: .*<br>instance: /)
+  })
+
+  it('reports details without looking up or sending an IP address', () => {
+    uploader._errorOut({ error: 'ASSEMBLY_NOT_FOUND', url: 'https://api2.test/' })
+
+    expect(jQuery.getJSON).not.toHaveBeenCalled()
+    expect(jQuery.post).toHaveBeenCalledTimes(1)
+    const [url, details] = jQuery.post.mock.calls[0]
+    expect(url).toBe('https://transloaditstatus.com/client_error')
+    expect(Object.keys(details)).toEqual([
+      'endpoint',
+      'instance',
+      'assembly_id',
+      'time',
+      'agent',
+      'error',
+    ])
+    expect($details().text()).not.toContain('ip: ')
   })
 
   it('gives onError a message in which only the line breaks are markup', () => {

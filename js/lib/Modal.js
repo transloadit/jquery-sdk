@@ -119,50 +119,42 @@ class Modal {
       return
     }
 
-    const self = this
-    let ip = null
+    const details = {
+      endpoint: err.url,
+      instance: err.instance,
+      assembly_id: err.assemblyId,
+      time: helpers.getUTCDatetime(),
+      agent: navigator.userAgent,
+      error: `${err.message} ${err.reason || ''}`,
+    }
+    this.$.post('https://transloaditstatus.com/client_error', details)
 
-    this.$.getJSON('https://jsonip.com/', (ipData) => {
-      ip = ipData.ip
-    }).always(() => {
-      const details = {
-        endpoint: err.url,
-        instance: err.instance,
-        assembly_id: err.assemblyId,
-        ip,
-        time: helpers.getUTCDatetime(),
-        agent: navigator.userAgent,
-        error: `${err.message} ${err.reason || ''}`,
+    const detailsLines = [
+      { html: this._i18n.translate('errors.troubleshootDetails') },
+      { text: '' },
+    ]
+    for (const key in details) {
+      if (key !== 'error') {
+        detailsLines.push({ text: `${key}: ${details[key]}` })
       }
-      self.$.post('https://transloaditstatus.com/client_error', details)
+    }
 
-      const detailsLines = [
-        { html: self._i18n.translate('errors.troubleshootDetails') },
-        { text: '' },
-      ]
-      for (const key in details) {
-        if (key !== 'error') {
-          detailsLines.push({ text: `${key}: ${details[key]}` })
-        }
-      }
+    this._$modal.$errorDetails
+      .hide()
+      .empty()
+      .append(errorLines.toNodes(this.$, detailsLines))
+      .append(document.createElement('br'), document.createTextNode('error: '))
+      .append(errorLines.toNodes(this.$, lines))
+      .append(document.createTextNode(` ${err.reason || ''}`))
 
-      self._$modal.$errorDetails
-        .hide()
-        .empty()
-        .append(errorLines.toNodes(self.$, detailsLines))
-        .append(document.createElement('br'), document.createTextNode('error: '))
-        .append(errorLines.toNodes(self.$, lines))
-        .append(document.createTextNode(` ${err.reason || ''}`))
-
-      self._$modal.$errorDetailsToggle
-        .show()
-        .find('a')
-        .off('click')
-        .on('click', (e) => {
-          e.preventDefault()
-          self._$modal.$errorDetails.toggle()
-        })
-    })
+    this._$modal.$errorDetailsToggle
+      .show()
+      .find('a')
+      .off('click')
+      .on('click', (e) => {
+        e.preventDefault()
+        this._$modal.$errorDetails.toggle()
+      })
   }
 
   renderCancelling(_received, _expected) {
