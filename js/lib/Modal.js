@@ -125,18 +125,14 @@ class Modal {
       assembly_id: err.assemblyId,
       time: helpers.getUTCDatetime(),
       agent: navigator.userAgent,
-      error: `${err.message} ${err.reason || ''}`,
     }
-    this.$.post('https://transloaditstatus.com/client_error', details)
 
     const detailsLines = [
       { html: this._i18n.translate('errors.troubleshootDetails') },
       { text: '' },
     ]
     for (const key in details) {
-      if (key !== 'error') {
-        detailsLines.push({ text: `${key}: ${details[key]}` })
-      }
+      detailsLines.push({ text: `${key}: ${details[key]}` })
     }
 
     this._$modal.$errorDetails
