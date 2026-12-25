@@ -747,7 +747,7 @@ const tus = require('tus-js-client')
       }
 
       let lines
-      if (err.message) {
+      if (err.message || errorLines.has(err)) {
         lines = errorLines.get(err)
       } else {
         const key = `errors.${err.error}`

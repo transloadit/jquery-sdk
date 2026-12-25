@@ -233,4 +233,24 @@ describe('Error text in the upload window', () => {
 
     expect(onError.mock.calls[0][0].message).toBe(`${expected}\n${NAME}`)
   })
+
+  it.each([
+    ['<img src="data:," alt="Failed">', 'Failed'],
+    ['<img src="data:,">', ''],
+  ])('shows a translation with only %s', (image, message) => {
+    createUploader({ translations: { 'errors.SOME_ERROR': image } })
+    uploader._errorOut({ error: 'SOME_ERROR' })
+
+    expect($error().html()).toBe(image)
+    expect(onError.mock.calls[0][0].message).toBe(message)
+  })
+
+  it('shows a connection error that contains only an image', () => {
+    const image = '<img src="data:,">'
+    createUploader({ translations: { 'errors.SERVER_CONNECTION_ERROR': image } })
+    const assembly = new Assembly({ status: {}, i18n: uploader._i18n, $: jQuery })
+    uploader._errorOut(assembly._connectionError(false))
+
+    expect($error().html()).toBe(image)
+  })
 })

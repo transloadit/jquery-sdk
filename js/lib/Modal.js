@@ -104,7 +104,7 @@ class Modal {
     this._toggleErrorTexts(true)
     this._toggleProgressTexts(false)
 
-    if (!err.message) {
+    if (!err.message && !errorLines.has(err)) {
       const html = `${this._i18n.translate('errors.unknown')} ${this._i18n.translate(
         'errors.tryAgain',
       )}`

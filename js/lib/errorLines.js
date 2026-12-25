@@ -79,6 +79,8 @@ const errorLines = {
           text += /(^|\n)$/.test(text) ? data.replace(/^ /, '') : data
         } else if (child.nodeName === 'BR') {
           text += '\n'
+        } else if (child.nodeName === 'IMG') {
+          text += child.alt
         } else if (BLOCKS.test(child.nodeName)) {
           breakLine()
           walk(child)
