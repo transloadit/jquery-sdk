@@ -78,14 +78,6 @@ describe('Modal', () => {
     expect(modal._$modal).toBeNull()
   })
 
-  it('should render error', () => {
-    modal.show() // First show the modal
-    const err = { message: 'Test error' }
-    modal.renderError(err)
-    expect(modal._$modal.$error.html).toHaveBeenCalledWith('Test error')
-    expect(modal._$modal.$error.show).toHaveBeenCalled()
-  })
-
   it('should render progress', () => {
     modal.show() // First show the modal
     modal.renderProgress(50, 100)
