@@ -16,6 +16,9 @@ const I18n = require('./I18n')
 const errorLines = require('./errorLines')
 const tus = require('tus-js-client')
 
+// Keep this equal to the version in package.json. A unit test checks it.
+const VERSION = '3.3.8'
+
 !(($) => {
   const OPTIONS = {
     service: null,
@@ -329,6 +332,7 @@ const tus = require('tus-js-client')
       const url = this._service + 'assemblies?redirect=false'
 
       f.open('POST', url)
+      f.setRequestHeader('Transloadit-Client', `jquery-sdk:${VERSION}`)
       f.onreadystatechange = () => {
         if (f.readyState === 4) {
           console.log('XHR request completed. Status:', f.status)
