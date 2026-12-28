@@ -7,6 +7,7 @@ window.jQuery = jQuery
 window.$ = jQuery // If needed
 
 import Uploader from '../../js/lib/jquery.transloadit'
+import { version } from '../../package.json'
 
 // Mock dependencies
 vi.mock('../../js/lib/Assembly', () => {
@@ -96,6 +97,27 @@ describe('Uploader class', () => {
 
     expect(uploader._createAssembly).toHaveBeenCalled()
     expect(uploader._errorOut).toHaveBeenCalledWith(error)
+  })
+
+  it('sends the SDK name and version when it creates an Assembly', () => {
+    const request = { open: vi.fn(), setRequestHeader: vi.fn(), send: vi.fn() }
+    vi.stubGlobal(
+      'XMLHttpRequest',
+      vi.fn(function () {
+        return request
+      }),
+    )
+    try {
+      uploader._createAssembly()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    expect(request.setRequestHeader).toHaveBeenCalledWith(
+      'Transloadit-Client',
+      `jquery-sdk:${version}`,
+    )
+    expect(request.send).toHaveBeenCalled()
   })
 
   it('should process form fields correctly', () => {
