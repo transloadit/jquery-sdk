@@ -14,7 +14,7 @@
     <div class="center">
       <form id="upload-form">
         <h1>SELECT A FILE TO UPLOAD</h1>
-        <input type="file" name="upload" />
+        <input type="file" name="upload" disabled />
       </form>
       <hr />
       <img class="result" />
@@ -31,7 +31,7 @@
     $(function () {
       // Your server signs the params, see "How does it work" in the README.
       // For onResult, use a Template that makes an image, for example with the /image/resize Robot.
-      $.getJSON('/transloadit-params', function (signed) {
+      $.getJSON('/transloadit-params').done(function (signed) {
         $('#upload-form').transloadit({
           wait: true,
           fields: true,
@@ -43,6 +43,10 @@
             $('.result').attr('src', result.ssl_url)
           },
         })
+        // The fields start disabled, so that nobody uploads too early.
+        $('#upload-form :input').prop('disabled', false)
+      }).fail(function () {
+        alert('You cannot upload files now. Please try again later.')
       })
     })
   </script>

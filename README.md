@@ -34,11 +34,11 @@ You have an HTML form on your page like this one for example:
 
 ```
 <form id="upload-form" action="/uploads" enctype="multipart/form-data" method="POST">
-  <input type="file" name="my_file" multiple="multiple" />
+  <input type="file" name="my_file" multiple="multiple" disabled />
   <div class="transloadit-drop-area">Drag and drop files here</div>
   <div class="transloadit-file-preview-area"></div>
   <input type="text" name="album_id" value="foo_id" />
-  <input type="submit" value="Upload">
+  <input type="submit" value="Upload" disabled>
 </form>
 ```
 
@@ -53,7 +53,8 @@ const transloadit = new Transloadit({
 })
 
 app.get('/transloadit-params', (req, res) => {
-  // Check here if this visitor may upload files.
+  // Check here if this visitor may upload files. Without a check, everybody gets a signature.
+  res.set('Cache-Control', 'no-store')
   res.json(transloadit.calcSignature({ template_id: 'YOUR_TEMPLATE_ID' }))
 })
 ```
@@ -61,17 +62,21 @@ app.get('/transloadit-params', (req, res) => {
 The answer has `params` and `signature`. By attaching the jQuery SDK to the form you enable uploading functionality on the form:
 
 ```javascript
-$.getJSON('/transloadit-params', ({ params, signature }) => {
-  $('#upload-form').transloadit({
-    wait: true,
-    triggerUploadOnFileSelection: true,
-    params, // Exactly as your server sent it
-    signature,
+$.getJSON('/transloadit-params')
+  .done((signed) => {
+    $('#upload-form').transloadit({
+      wait: true,
+      triggerUploadOnFileSelection: true,
+      params: signed.params, // Exactly as your server sent it
+      signature: signed.signature,
+    })
+    // The form starts with disabled fields, so that nobody uploads too early.
+    $('#upload-form :input').prop('disabled', false)
   })
-})
+  .fail(() => alert('You cannot upload files now. Please try again later.'))
 ```
 
-The signature is valid for one day. Fetch a new one if your page stays open longer.
+The signature is valid for one day. If your page stays open longer, reload it or fetch a new signature.
 
 Once you select some files over the file input field (or the drag and drop area) a modal will appear that will upload your fils.
 The `wait` parameter set to `true` instruct the SDK to wait for all transcoding to finish. Once it's finished it will attach a long JSON
@@ -123,7 +128,7 @@ the jQuery plugin can be used like this:
 <script type="text/javascript">
 // We call .transloadit() after the DOM is initialized:
 $(function() {
-  $.getJSON('/transloadit-params', function(signed) {
+  $.getJSON('/transloadit-params').done(function(signed) {
     $('#upload-form').transloadit({
       wait  : true,
       fields: true,
@@ -133,12 +138,15 @@ $(function() {
       params    : signed.params,
       signature : signed.signature
     });
+    $('#upload-form :input').prop('disabled', false);
+  }).fail(function() {
+    alert('You cannot upload files now. Please try again later.');
   });
 });
 </script>
 ```
 
-A [Template](https://transloadit.com/docs/topics/templates/) keeps your Assembly Instructions in your Transloadit account, so that visitors of your page cannot change them.
+A [Template](https://transloadit.com/docs/topics/templates/) keeps your Assembly Instructions in your Transloadit account. The signature makes sure that nobody can change what your server signed.
 
 `/transloadit-params` is the address on your server from [How does it work](#how-does-it-work). You can also sign `steps` there instead of a `template_id`.
 
@@ -393,10 +401,12 @@ An object of Assembly instructions that should be executed. For examples please 
 Here is an example:
 
  <pre><code>
- $('#upload-form').transloadit({
-   wait   : true,
-   params : signed.params, // From your server, see "How does it work"
-   signature : signed.signature
+ $.getJSON('/transloadit-params', function(signed) { // See "How does it work"
+   $('#upload-form').transloadit({
+     wait      : true,
+     params    : signed.params,
+     signature : signed.signature
+   });
  });
  </code></pre>
 
