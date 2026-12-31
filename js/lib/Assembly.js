@@ -177,7 +177,7 @@ Assembly.prototype._createSocket = function (cb) {
   let split = this._websocketUrl.split('/')
   this._socket = io.connect(this._protocol + split[2], {
     path: '/' + split[3],
-    // The connection needs no cookies. With them, browsers refuse an answer for any origin (`*`).
+    // Requests to the API need no cookies. With them, browsers refuse an answer for any origin (`*`).
     withCredentials: false,
   })
 

@@ -2,7 +2,7 @@
 
 ## 3.3.9
 
-- The live connection that follows an Assembly no longer sends cookies. It never needed them.
+- The HTTP requests of the live connection that follows an Assembly no longer send cookies to the API. It never needed them.
 
 ## 3.3.8
 

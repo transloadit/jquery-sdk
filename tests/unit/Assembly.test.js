@@ -74,7 +74,7 @@ describe('Assembly', () => {
 
   // Add more tests for other methods...
 
-  it('connects without cookies, so that the server can allow any origin', () => {
+  it('asks for no cookies in requests, so that the server can allow any origin', () => {
     assembly._protocol = 'http://'
     assembly._websocketUrl = 'http://127.0.0.1:9/ws20026'
     Assembly.prototype._createSocket.call(assembly, vi.fn())
