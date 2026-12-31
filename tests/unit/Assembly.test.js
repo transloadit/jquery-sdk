@@ -73,4 +73,14 @@ describe('Assembly', () => {
   })
 
   // Add more tests for other methods...
+
+  it('asks for no cookies in requests, so that the server can allow any origin', () => {
+    assembly._protocol = 'http://'
+    assembly._websocketUrl = 'http://127.0.0.1:9/ws20026'
+    Assembly.prototype._createSocket.call(assembly, vi.fn())
+    const { opts } = assembly._socket.io
+    assembly._socket.close()
+
+    expect(opts).toMatchObject({ path: '/ws20026', withCredentials: false })
+  })
 })
