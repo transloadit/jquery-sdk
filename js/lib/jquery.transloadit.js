@@ -17,7 +17,7 @@ const errorLines = require('./errorLines')
 const tus = require('tus-js-client')
 
 // Keep this equal to the version in package.json. A unit test checks it.
-const VERSION = '3.3.8'
+const VERSION = '3.3.9'
 
 !(($) => {
   const OPTIONS = {

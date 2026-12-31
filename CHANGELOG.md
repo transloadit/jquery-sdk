@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3.9
+
+- The live connection that follows an Assembly no longer sends cookies. It never needed them.
+
 ## 3.3.8
 
 - Show error details as text: the upload window no longer treats error details, such as file names, as markup. Your own translations can still contain markup.
