@@ -168,7 +168,7 @@ Have your preferred scripting language encode the JSON for you to maintain reada
 $params = json_encode(array(
   "auth" => array(
     "key" => getenv("TRANSLOADIT_KEY"),
-    "expires" => gmdate("Y/m/d H:i:s+00:00", time() + 3600)
+    "expires" => gmdate("Y/m/d H:i:s+00:00", time() + 86400) // One day
   ),
   "template_id" => "YOUR_TEMPLATE_ID"
 ));
