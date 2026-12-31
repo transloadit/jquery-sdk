@@ -70,8 +70,8 @@ $.getJSON('/transloadit-params')
       params: signed.params, // Exactly as your server sent it
       signature: signed.signature,
     })
-    // The form starts with disabled fields, so that nobody uploads too early.
-    $('#upload-form :input').prop('disabled', false)
+    // These start as disabled, so that nobody uploads too early.
+    $('#upload-form').find('[type=file], [type=submit]').prop('disabled', false)
   })
   .fail(() => alert('You cannot upload files now. Please try again later.'))
 ```
@@ -138,7 +138,7 @@ $(function() {
       params    : signed.params,
       signature : signed.signature
     });
-    $('#upload-form :input').prop('disabled', false);
+    $('#upload-form').find('[type=file], [type=submit]').prop('disabled', false);
   }).fail(function() {
     alert('You cannot upload files now. Please try again later.');
   });
@@ -396,19 +396,7 @@ This option is <code>false</code> by default to fire the <code>onSuccess</code> 
   </td>
   <td markdown="1">
 
-An object of Assembly instructions that should be executed. For examples please check [the minimal integration](https://transloadit.com/docs/#13-the-minimal-integration). This is <code>null</code> by default, which means the instructions are read from the hidden input field named <code>params</code>.
-
-Here is an example:
-
- <pre><code>
- $.getJSON('/transloadit-params', function(signed) { // See "How does it work"
-   $('#upload-form').transloadit({
-     wait      : true,
-     params    : signed.params,
-     signature : signed.signature
-   });
- });
- </code></pre>
+The Assembly instructions that should be executed: the JSON string that your server signed, exactly as you received it, or an object if you don't use a signature. For an example, see [How does it work](#how-does-it-work). This is <code>null</code> by default, which means the instructions are read from the hidden input field named <code>params</code>.
 
   </td>
 </tr>

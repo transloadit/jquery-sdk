@@ -43,8 +43,8 @@
             $('.result').attr('src', result.ssl_url)
           },
         })
-        // The fields start disabled, so that nobody uploads too early.
-        $('#upload-form :input').prop('disabled', false)
+        // The file field starts as disabled, so that nobody uploads too early.
+        $('#upload-form').find('[type=file]').prop('disabled', false)
       }).fail(function () {
         alert('You cannot upload files now. Please try again later.')
       })
