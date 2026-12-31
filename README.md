@@ -42,18 +42,36 @@ You have an HTML form on your page like this one for example:
 </form>
 ```
 
-By attaching the jQuery SDK to the form you enable uploading functionality on the form:
+By default, new Transloadit Workspaces only accept uploads with a [signature](https://transloadit.com/docs/topics/signature-authentication/). Your server makes it, because your Auth Secret must never be in a web page. For example with Node.js, Express and our [Node SDK](https://github.com/transloadit/node-sdk):
 
 ```javascript
-$('#upload-form').transloadit({
-  wait: true,
-  triggerUploadOnFileSelection: true,
-  params: {
-    auth: { key: 'YOUR_TRANSLOADIT_KEY' },
-    template_id: 'YOUR_TEMPLATE_ID',
-  },
+import { Transloadit } from '@transloadit/node'
+
+const transloadit = new Transloadit({
+  authKey: process.env.TRANSLOADIT_KEY,
+  authSecret: process.env.TRANSLOADIT_SECRET,
+})
+
+app.get('/transloadit-params', (req, res) => {
+  // Check here if this visitor may upload files.
+  res.json(transloadit.calcSignature({ template_id: 'YOUR_TEMPLATE_ID' }))
 })
 ```
+
+The answer has `params` and `signature`. By attaching the jQuery SDK to the form you enable uploading functionality on the form:
+
+```javascript
+$.getJSON('/transloadit-params', ({ params, signature }) => {
+  $('#upload-form').transloadit({
+    wait: true,
+    triggerUploadOnFileSelection: true,
+    params, // Exactly as your server sent it
+    signature,
+  })
+})
+```
+
+The signature is valid for one day. Fetch a new one if your page stays open longer.
 
 Once you select some files over the file input field (or the drag and drop area) a modal will appear that will upload your fils.
 The `wait` parameter set to `true` instruct the SDK to wait for all transcoding to finish. Once it's finished it will attach a long JSON
@@ -105,28 +123,26 @@ the jQuery plugin can be used like this:
 <script type="text/javascript">
 // We call .transloadit() after the DOM is initialized:
 $(function() {
-  $('#upload-form').transloadit({
-    wait  : true,
-    fields: true,
+  $.getJSON('/transloadit-params', function(signed) {
+    $('#upload-form').transloadit({
+      wait  : true,
+      fields: true,
 
-    triggerUploadOnFileSelection: true,
+      triggerUploadOnFileSelection: true,
 
-    params : {
-      auth  : { key : 'YOUR_TRANSLOADIT_KEY' },
-      steps : {
-        resize_to_75: {
-          robot  : '/image/resize',
-          use    : ':original',
-          width  : 75,
-          height : 75
-        },
-        // more Steps here
-      }
-    }
+      params    : signed.params,
+      signature : signed.signature
+    });
   });
 });
 </script>
 ```
+
+A [Template](https://transloadit.com/docs/topics/templates/) keeps your Assembly Instructions in your Transloadit account, so that visitors of your page cannot change them.
+
+`/transloadit-params` is the address on your server from [How does it work](#how-does-it-work). You can also sign `steps` there instead of a `template_id`.
+
+If you turned off **Require a correct Signature** in the settings of your Workspace, `params` can also be an object, such as `{ auth: { key: 'YOUR_TRANSLOADIT_KEY' }, template_id: 'YOUR_TEMPLATE_ID' }`. Then everybody who can see your page can start uploads in your account.
 
 By default, this will display an overlay with a progress bar.
 
@@ -141,29 +157,25 @@ The contents of the hidden params field need to be encoded as JSON, with **HTML 
 Have your preferred scripting language encode the JSON for you to maintain readability. Here is an example in PHP:
 
 ```php
-$params = array(
-  "auth" => array("key" => "YOUR_TRANSLOADIT_KEY"),
-  "steps" => array(
-    "resize_to_75" => array(
-      "robot" => "/image/resize",
-      "use" => ":original",
-      "width" => 75,
-      "height" => 75
-    )
-  )
-);
+$params = json_encode(array(
+  "auth" => array(
+    "key" => getenv("TRANSLOADIT_KEY"),
+    "expires" => gmdate("Y/m/d H:i:s+00:00", time() + 3600)
+  ),
+  "template_id" => "YOUR_TEMPLATE_ID"
+));
+$signature = "sha384:" . hash_hmac("sha384", $params, getenv("TRANSLOADIT_SECRET"));
 
-printf(
-  '<input type="hidden" name="params" value="%s" />',
-  htmlentities(json_encode($params))
-);
+printf('<input type="hidden" name="params" value="%s" />', htmlentities($params));
+printf('<input type="hidden" name="signature" value="%s" />', $signature);
 ```
 
-Your form should then look like this (just with `YOUR_TRANSLOADIT_KEY` replaced with your real <dfn>Auth Key</dfn>):
+Your form should then look like this (with your own values):
 
 ```markup
-<form id="upload-form" action="http://api2.transloadit.com/assemblies" enctype="multipart/form-data" method="POST">
-  <input type="hidden" name="params" value="{&quot;auth&quot;:{&quot;key&quot;:&quot;YOUR_TRANSLOADIT_KEY&quot;},&quot;steps&quot;:{&quot;resize_to_75&quot;:{&quot;robot&quot;:&quot;\/image\/resize&quot;,&quot;use&quot;:&quot;:original&quot;,&quot;width&quot;:75,&quot;height&quot;:75}}}" />
+<form id="upload-form" action="https://api2.transloadit.com/assemblies" enctype="multipart/form-data" method="POST">
+  <input type="hidden" name="params" value="{&quot;auth&quot;:{&quot;key&quot;:&quot;YOUR_TRANSLOADIT_KEY&quot;,&quot;expires&quot;:&quot;2030\/01\/31 16:53:14+00:00&quot;},&quot;template_id&quot;:&quot;YOUR_TEMPLATE_ID&quot;}" />
+  <input type="hidden" name="signature" value="sha384:SIGNATURE_FROM_YOUR_SERVER" />
   <input type="file" name="my_file" />
   <input type="submit" value="Upload">
 </form>
@@ -175,7 +187,7 @@ Both ways of adding the Assembly Instructions are valid. When you upload a file 
 
 An example use of this plugin can be found in the [examples](https://github.com/transloadit/jquery-sdk/tree/HEAD/examples) directory.
 
-To run it, simply replace `YOUR_TRANSLOADIT_KEY` (on the HTML file) with your actual Transloadit key and load the html file on your browser.
+To run it, serve the HTML file from a server that also answers `/transloadit-params`, like the one in [How does it work](#how-does-it-work).
 
 ## Releases
 
@@ -383,18 +395,8 @@ Here is an example:
  <pre><code>
  $('#upload-form').transloadit({
    wait   : true,
-   params : {
-     auth  : { key : 'YOUR_TRANSLOADIT_KEY' },
-     steps : {
-       resize_to_75: {
-         robot  : '/image/resize',
-         use    : ':original',
-         width  : 75,
-         height : 75
-       },
-       // more Steps here
-     }
-   }
+   params : signed.params, // From your server, see "How does it work"
+   signature : signed.signature
  });
  </code></pre>
 

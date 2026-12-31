@@ -29,25 +29,20 @@
   <script type="text/javascript">
     // We call .transloadit() after the DOM is initialized:
     $(function () {
-      $('#upload-form').transloadit({
-        wait: true,
-        fields: true,
-        autoSubmit: false,
-        triggerUploadOnFileSelection: true,
-        params: {
-          auth: { key: 'YOUR_TRANSLOADIT_KEY' },
-          steps: {
-            resize_to_150: {
-              robot: '/image/resize',
-              use: ':original',
-              width: 150,
-              height: 150,
-            },
+      // Your server signs the params, see "How does it work" in the README.
+      // For onResult, use a Template that makes an image, for example with the /image/resize Robot.
+      $.getJSON('/transloadit-params', function (signed) {
+        $('#upload-form').transloadit({
+          wait: true,
+          fields: true,
+          autoSubmit: false,
+          triggerUploadOnFileSelection: true,
+          params: signed.params,
+          signature: signed.signature,
+          onResult: function (step, result) {
+            $('.result').attr('src', result.ssl_url)
           },
-        },
-        onResult: function (step, result) {
-          $('.result').attr('src', result.ssl_url)
-        },
+        })
       })
     })
   </script>
