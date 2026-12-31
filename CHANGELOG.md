@@ -3,6 +3,7 @@
 ## 3.3.9
 
 - The HTTP requests of the live connection that follows an Assembly no longer send cookies to the API. It never needed them.
+- New Assemblies are created with a `Transloadit-Client` header that holds the name and version of this SDK.
 
 ## 3.3.8
 
